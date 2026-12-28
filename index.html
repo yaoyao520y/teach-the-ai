@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach the AI — invent a concept, watch it learn</title>
+<meta name="description" content="Teach an AI a made-up concept or rule it has never heard of, then quiz it to prove it really learned. Powered by Pollinations.">
+<script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
+<style>
+  :root{--bg:#0f1220;--card:#171b2e;--line:#2a3050;--text:#eef0ff;--muted:#9aa3c7;--accent:#7c6cff;--accent2:#2dd4bf}
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:radial-gradient(900px 500px at 20% -10%,#2a2560,transparent),var(--bg);color:var(--text)}
+  main{max-width:760px;margin:0 auto;padding:28px 18px 60px}
+  h1{font-size:34px;margin:8px 0 6px} .sub{color:var(--muted);margin:0 0 18px;line-height:1.55}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;margin:14px 0}
+  label{font-weight:600;display:block;margin:0 0 8px} textarea,input{width:100%;background:#0d1020;color:var(--text);border:1px solid var(--line);border-radius:12px;padding:12px;font:inherit}
+  textarea{min-height:96px;resize:vertical} .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  button{background:var(--accent);color:#fff;border:0;border-radius:12px;padding:11px 18px;font:inherit;font-weight:650;cursor:pointer}
+  button.secondary{background:transparent;border:1px solid var(--line);color:var(--text)} button:disabled{opacity:.45;cursor:not-allowed}
+  .chip{background:#0d1020;border:1px solid var(--line);color:var(--muted);padding:8px 12px;border-radius:999px;font-size:14px}
+  #log{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+  .msg{border:1px solid var(--line);border-radius:14px;padding:12px 14px;line-height:1.6;white-space:pre-wrap}
+  .msg.you{background:#1d2342}.msg.ai{background:#10241f;border-color:#1f4a3f}.msg.sys{color:var(--muted);font-size:14px}
+  .who{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+  .hint{color:var(--muted);font-size:14px;line-height:1.55} a{color:var(--accent2)}
+</style>
+</head>
+<body>
+<main>
+  <h1>🎓 Teach the AI</h1>
+  <p class="sub">Invent a concept, creature, game rule or word the AI has never heard of. Teach it once — then quiz it with new situations to prove it really learned, not just repeated you.</p>
+
+  <div class="card">
+    <polli-connect budget="2" expiry="7" models="text"></polli-connect>
+    <p class="hint">Connect your Pollinations account to play. Requests are paid from your own Pollinations balance (Quest balance works); you set the limit and can disconnect any time.</p>
+  </div>
+
+  <div class="card">
+    <label for="lesson">1 · Teach it something made up</label>
+    <textarea id="lesson" placeholder="e.g. A 'zorblax' is a small moon animal. It only eats blue food, sleeps standing up, and if it hears music it must dance for exactly one minute."></textarea>
+    <div class="row">
+      <button class="chip" data-example="A 'zorblax' is a small moon animal. It only eats blue food, sleeps standing up, and if it hears music it must dance for exactly one minute.">🐾 Zorblax</button>
+      <button class="chip" data-example="In the game 'Flipstone', players take turns. Red stones score 2 points, blue stones score 5, but if you ever hold three blue stones you lose all your points.">🎲 Flipstone</button>
+      <button class="chip" data-example="The word 'snizzle' means to pretend you understood something while secretly planning to look it up later. Past tense is 'snizzled'.">💬 Snizzle</button>
+    </div>
+    <div class="row"><button id="teachBtn">Teach the AI</button></div>
+  </div>
+
+  <div class="card">
+    <label for="quiz">2 · Quiz it with a new situation</label>
+    <input id="quiz" placeholder="e.g. I play a song next to a zorblax at lunchtime and offer it a red apple. What happens?">
+    <div class="row">
+      <button id="quizBtn" disabled>Ask the quiz question</button>
+      <button id="resetBtn" class="secondary">Start over</button>
+    </div>
+  </div>
+
+  <div class="card"><div id="log"><div class="msg sys">Connect above, teach a concept, then quiz it. The AI must answer using only what you taught it.</div></div></div>
+  <p class="hint">Built for the Pollinations quest “Teach the AI”. Text generation by <a href="https://pollinations.ai">Pollinations</a>.</p>
+</main>
+<script>
+const connect=document.querySelector('polli-connect');
+const log=document.getElementById('log'),lesson=document.getElementById('lesson'),quiz=document.getElementById('quiz');
+const teachBtn=document.getElementById('teachBtn'),quizBtn=document.getElementById('quizBtn');
+let messages=[];
+function add(who,text,cls){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML='<div class="who">'+who+'</div>';d.appendChild(document.createTextNode(text));log.appendChild(d);d.scrollIntoView({behavior:'smooth',block:'end'});return d}
+document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>lesson.value=b.dataset.example);
+async function ask(userText){
+  if(!connect.apiKey){add('System','Connect your Pollinations account first (button at the top).','sys');return null}
+  messages.push({role:'user',content:userText});
+  const pending=add('AI','Thinking…','ai');
+  try{
+    const res=await fetch('https://gen.pollinations.ai/v1/chat/completions',{method:'POST',
+      headers:{'Authorization':'Bearer '+connect.apiKey,'Content-Type':'application/json'},
+      body:JSON.stringify({model:'openai/gpt-5.4-nano',messages})});
+    if(!res.ok)throw new Error('Request failed ('+res.status+'). Check your Pollinations balance and try again.');
+    const data=await res.json();
+    const text=data.choices?.[0]?.message?.content||'(empty reply)';
+    messages.push({role:'assistant',content:text});
+    pending.childNodes[1].textContent=text;
+    return text;
+  }catch(e){pending.childNodes[1].textContent=String(e.message||e);messages.pop();return null}
+}
+teachBtn.onclick=async()=>{
+  const t=lesson.value.trim(); if(!t){lesson.focus();return}
+  teachBtn.disabled=true;
+  messages=[{role:'system',content:'You are a curious student. The user will teach you a made-up concept you have never heard of. Learn it exactly as taught, never claim it is real-world knowledge, and later answer quiz questions by applying the taught rules to new situations. If a quiz asks about something not covered by the lesson, say the lesson does not say. Keep answers short and clear.'}];
+  add('You taught','“'+t+'”','you');
+  const r=await ask('Here is a brand-new concept you have never heard of. Learn it: '+t+'\nReply with a one-sentence summary in your own words to show you understood, then say you are ready for a quiz.');
+  teachBtn.disabled=false;
+  if(r){quizBtn.disabled=false;quiz.focus()}
+};
+quizBtn.onclick=async()=>{
+  const q=quiz.value.trim(); if(!q){quiz.focus();return}
+  add('Quiz',q,'you'); quiz.value=''; quizBtn.disabled=true;
+  await ask(q+'\nAnswer using only the concept I taught you, and briefly show your reasoning from the taught rules.');
+  quizBtn.disabled=false; quiz.focus();
+};
+quiz.addEventListener('keydown',e=>{if(e.key==='Enter')quizBtn.click()});
+document.getElementById('resetBtn').onclick=()=>{messages=[];quizBtn.disabled=true;log.innerHTML='<div class="msg sys">Fresh start. Teach the AI something new.</div>'};
+</script>
+</body>
+</html>
