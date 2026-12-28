@@ -27,13 +27,14 @@
 <body>
 <main>
   <h1>🎓 Teach the AI</h1>
-  <p class="sub">Teach a curious pupil <em>something you know</em> — a knot, a card game, a word from your dialect, a rule you invented. It will ask questions, explain it back in its own words, and try it in a new situation. You decide whether it got it, and correct it when it doesn't.</p>
+  <p class="sub">Meet <strong>Nini</strong>, a curious pupil. Teach her <em>something you know</em> — a knot, a card game, a word from your dialect, a rule you invented. It will ask questions, explain it back in its own words, and try it in a new situation. You decide whether it got it, and correct it when it doesn't.</p>
 
   <div class="card">
     <polli-connect budget="2" expiry="7" models="text"></polli-connect>
     <p class="hint">Connect your Pollinations account to play. Requests are paid from your own Pollinations balance (Quest balance works); you set the limit and can disconnect any time.</p>
   </div>
 
+  <div class="card"><p class="hint" style="margin:0">1 Teach &nbsp;→&nbsp; 2 Nini asks &nbsp;→&nbsp; 3 Nini tries &nbsp;→&nbsp; 4 You judge &nbsp;&nbsp;·&nbsp;&nbsp; ⭐ <span id="stars">0</span> stars</p></div>
   <div class="card">
     <label for="lesson">Teach it one small thing</label>
     <textarea id="lesson" placeholder="e.g. In my family we play a card game called Flipstone. Red stones score 2, blue stones score 5, but holding three blue stones loses all your points."></textarea>
@@ -50,7 +51,9 @@
     <input id="chat" placeholder="Answer its question, correct it, or give it a new situation to try…">
     <div class="row">
       <button id="sendBtn" disabled>Send</button>
-      <button id="tryBtn" class="secondary" disabled>Try it in a new situation</button>
+      <button id="tryBtn" class="secondary" disabled>Nini, try it in a new situation</button>
+      <button id="gotBtn" class="secondary" disabled>✓ She got it</button>
+      <button id="notBtn" class="secondary" disabled>✗ Not quite</button>
       <button id="resetBtn" class="secondary">Start over</button>
     </div>
   </div>
@@ -61,14 +64,15 @@
 <script>
 const connect=document.querySelector('polli-connect');
 const log=document.getElementById('log'),lesson=document.getElementById('lesson'),chat=document.getElementById('chat');
-const teachBtn=document.getElementById('teachBtn'),sendBtn=document.getElementById('sendBtn'),tryBtn=document.getElementById('tryBtn');
+const teachBtn=document.getElementById('teachBtn'),sendBtn=document.getElementById('sendBtn'),tryBtn=document.getElementById('tryBtn'),gotBtn=document.getElementById('gotBtn'),notBtn=document.getElementById('notBtn');
+let stars=0;
 let messages=[];
 function add(who,text,cls){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML='<div class="who">'+who+'</div>';d.appendChild(document.createTextNode(text));log.appendChild(d);d.scrollIntoView({behavior:'smooth',block:'end'});return d}
 document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>lesson.value=b.dataset.example);
 async function ask(userText){
   if(!connect.apiKey){add('System','Connect your Pollinations account first (button at the top).','sys');return null}
   messages.push({role:'user',content:userText});
-  const pending=add('Pupil','Thinking…','ai');
+  const pending=add('Nini','Thinking…','ai');
   try{
     const res=await fetch('https://gen.pollinations.ai/v1/chat/completions',{method:'POST',
       headers:{'Authorization':'Bearer '+connect.apiKey,'Content-Type':'application/json'},
@@ -85,7 +89,7 @@ teachBtn.onclick=async()=>{
   const t=lesson.value.trim(); if(!t){lesson.focus();return}
   teachBtn.disabled=true;
   messages=[{role:'system',content:[
-    'You are a curious pupil in a small learning game. Your teacher is teaching you one small thing they know — it might be a real skill, a family game, a dialect word, or something they invented. You have never heard of it before.',
+    'You are Nini, a curious pupil in a small learning game. Your teacher is teaching you one small thing they know — it might be a real skill, a family game, a dialect word, or something they invented. You have never heard of it before.',
     'How to behave:',
     '- Be genuinely curious and warm, like a bright student who enjoys learning. Chat naturally; this is a conversation, not an exam.',
     '- Remember what you were taught and use it naturally when it comes up. Details, numbers and exceptions matter — apply them as taught, and if your teacher corrects you, accept the correction cheerfully and use the new version.',
@@ -97,7 +101,7 @@ teachBtn.onclick=async()=>{
   add('You taught','“'+t+'”','you');
   const r=await ask('Let me teach you something: '+t);
   teachBtn.disabled=false;
-  if(r){sendBtn.disabled=false;tryBtn.disabled=false;chat.focus()}
+  if(r){sendBtn.disabled=false;tryBtn.disabled=false;gotBtn.disabled=false;notBtn.disabled=false;chat.focus()}
 };
 async function send(text){
   add('You',text,'you'); sendBtn.disabled=true; tryBtn.disabled=true;
@@ -107,6 +111,8 @@ async function send(text){
 sendBtn.onclick=()=>{const q=chat.value.trim(); if(!q){chat.focus();return} chat.value=''; send(q)};
 tryBtn.onclick=()=>send('Now try what I taught you in a new situation of your choosing. Walk me through what you would do and why, and I will tell you if you got it right.');
 chat.addEventListener('keydown',e=>{if(e.key==='Enter')sendBtn.click()});
+gotBtn.onclick=()=>{stars++;document.getElementById('stars').textContent=stars;send('You got it! ⭐ Well done.')};
+notBtn.onclick=()=>send('Not quite — let me correct you: '+(chat.value.trim()||'think about what I taught you and try again.'));chat.value='';
 document.getElementById('resetBtn').onclick=()=>{messages=[];sendBtn.disabled=true;tryBtn.disabled=true;log.innerHTML='<div class="msg sys">Fresh start. Teach your pupil something new.</div>'};
 </script>
 </body>
