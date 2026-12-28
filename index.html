@@ -71,7 +71,7 @@ async function ask(userText){
   try{
     const res=await fetch('https://gen.pollinations.ai/v1/chat/completions',{method:'POST',
       headers:{'Authorization':'Bearer '+connect.apiKey,'Content-Type':'application/json'},
-      body:JSON.stringify({model:'openai/gpt-5.4-nano',messages})});
+      body:JSON.stringify({model:'openai/gpt-5.4-mini',messages})});
     if(!res.ok)throw new Error('Request failed ('+res.status+'). Check your Pollinations balance and try again.');
     const data=await res.json();
     const text=data.choices?.[0]?.message?.content||'(empty reply)';
