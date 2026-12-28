@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Teach the AI — invent a concept, watch it learn</title>
-<meta name="description" content="Teach an AI a made-up concept or rule it has never heard of, then quiz it to prove it really learned. Powered by Pollinations.">
+<title>Teach the AI — a curious pupil</title>
+<meta name="description" content="Teach a curious AI pupil one small thing you know. It asks questions, explains it back, tries it in a new situation — you decide whether it got it. Powered by Pollinations.">
 <script defer src="https://cdn.jsdelivr.net/npm/@pollinations/ui@0.1.0-alpha.20/dist/connect.js"></script>
 <style>
   :root{--bg:#0f1220;--card:#171b2e;--line:#2a3050;--text:#eef0ff;--muted:#9aa3c7;--accent:#7c6cff;--accent2:#2dd4bf}
@@ -27,7 +27,7 @@
 <body>
 <main>
   <h1>🎓 Teach the AI</h1>
-  <p class="sub">Invent a concept, creature, game rule or word the AI has never heard of. Teach it once — then quiz it with new situations to prove it really learned, not just repeated you.</p>
+  <p class="sub">Teach a curious pupil <em>something you know</em> — a knot, a card game, a word from your dialect, a rule you invented. It will ask questions, explain it back in its own words, and try it in a new situation. You decide whether it got it, and correct it when it doesn't.</p>
 
   <div class="card">
     <polli-connect budget="2" expiry="7" models="text"></polli-connect>
@@ -35,39 +35,40 @@
   </div>
 
   <div class="card">
-    <label for="lesson">1 · Teach it something made up</label>
-    <textarea id="lesson" placeholder="e.g. A 'zorblax' is a small moon animal. It only eats blue food, sleeps standing up, and if it hears music it must dance for exactly one minute."></textarea>
+    <label for="lesson">Teach it one small thing</label>
+    <textarea id="lesson" placeholder="e.g. In my family we play a card game called Flipstone. Red stones score 2, blue stones score 5, but holding three blue stones loses all your points."></textarea>
     <div class="row">
-      <button class="chip" data-example="A 'zorblax' is a small moon animal. It only eats blue food, sleeps standing up, and if it hears music it must dance for exactly one minute.">🐾 Zorblax</button>
-      <button class="chip" data-example="In the game 'Flipstone', players take turns. Red stones score 2 points, blue stones score 5, but if you ever hold three blue stones you lose all your points.">🎲 Flipstone</button>
-      <button class="chip" data-example="The word 'snizzle' means to pretend you understood something while secretly planning to look it up later. Past tense is 'snizzled'.">💬 Snizzle</button>
+      <button class="chip" data-example="In my family we play a game called Flipstone. Red stones score 2 points, blue stones score 5, but if you ever hold three blue stones you lose all your points.">🎲 A family game</button>
+      <button class="chip" data-example="In my dialect, the word 'snizzle' means pretending you understood something while secretly planning to look it up later. The past tense is 'snizzled'.">💬 A dialect word</button>
+      <button class="chip" data-example="To tie a bowline knot: make a small loop in the rope, pass the end up through the loop, around the standing line, and back down through the loop, then pull tight.">🪢 A knot</button>
     </div>
-    <div class="row"><button id="teachBtn">Teach the AI</button></div>
+    <div class="row"><button id="teachBtn">Start teaching</button></div>
   </div>
 
   <div class="card">
-    <label for="quiz">2 · Quiz it with a new situation</label>
-    <input id="quiz" placeholder="e.g. I play a song next to a zorblax at lunchtime and offer it a red apple. What happens?">
+    <label for="chat">Talk with your pupil</label>
+    <input id="chat" placeholder="Answer its question, correct it, or give it a new situation to try…">
     <div class="row">
-      <button id="quizBtn" disabled>Ask the quiz question</button>
+      <button id="sendBtn" disabled>Send</button>
+      <button id="tryBtn" class="secondary" disabled>Try it in a new situation</button>
       <button id="resetBtn" class="secondary">Start over</button>
     </div>
   </div>
 
-  <div class="card"><div id="log"><div class="msg sys">Connect above, teach a concept, then quiz it. The AI must answer using only what you taught it.</div></div></div>
+  <div class="card"><div id="log"><div class="msg sys">Connect above, teach one small thing, and your pupil will ask questions and explain it back.</div></div></div>
   <p class="hint">Built for the Pollinations quest “Teach the AI”. Text generation by <a href="https://pollinations.ai">Pollinations</a>.</p>
 </main>
 <script>
 const connect=document.querySelector('polli-connect');
-const log=document.getElementById('log'),lesson=document.getElementById('lesson'),quiz=document.getElementById('quiz');
-const teachBtn=document.getElementById('teachBtn'),quizBtn=document.getElementById('quizBtn');
+const log=document.getElementById('log'),lesson=document.getElementById('lesson'),chat=document.getElementById('chat');
+const teachBtn=document.getElementById('teachBtn'),sendBtn=document.getElementById('sendBtn'),tryBtn=document.getElementById('tryBtn');
 let messages=[];
 function add(who,text,cls){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML='<div class="who">'+who+'</div>';d.appendChild(document.createTextNode(text));log.appendChild(d);d.scrollIntoView({behavior:'smooth',block:'end'});return d}
 document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>lesson.value=b.dataset.example);
 async function ask(userText){
   if(!connect.apiKey){add('System','Connect your Pollinations account first (button at the top).','sys');return null}
   messages.push({role:'user',content:userText});
-  const pending=add('AI','Thinking…','ai');
+  const pending=add('Pupil','Thinking…','ai');
   try{
     const res=await fetch('https://gen.pollinations.ai/v1/chat/completions',{method:'POST',
       headers:{'Authorization':'Bearer '+connect.apiKey,'Content-Type':'application/json'},
@@ -84,29 +85,29 @@ teachBtn.onclick=async()=>{
   const t=lesson.value.trim(); if(!t){lesson.focus();return}
   teachBtn.disabled=true;
   messages=[{role:'system',content:[
-    'You are a curious student in a learning game. The user teaches you a made-up concept, creature, word, game or world with its own rules — something you have never heard of.',
-    'Rules you must follow:',
-    '1. The lesson is the only truth about this concept. Learn every detail exactly as taught: names, numbers, conditions, exceptions, order of events, and what triggers what. Never replace taught details with real-world knowledge, and never claim the concept is real.',
-    '2. When summarizing the lesson, restate all rules in your own words without dropping conditions or exceptions. If the lesson is ambiguous or self-contradictory, point out exactly which part is unclear and ask one short question instead of guessing.',
-    '3. In quiz questions, apply the taught rules to the new situation step by step: check each condition in order, do any counting or arithmetic carefully, and only then give the conclusion. A trigger counts when its condition actually happens (for example, hearing music means music is playing nearby).',
-    '4. Exceptions and limits beat general rules. "Only", "never", "exactly", "must" and numbers are strict — do not soften them. If two rules seem to conflict, apply the more specific one and say so.',
-    '5. If a quiz asks about something the lesson does not cover, say plainly that the lesson does not say, and do not invent an answer. You may add what extra rule would be needed to decide it.',
-    '6. If the user corrects or extends the lesson later, the newest version wins; acknowledge what changed and use the updated rules from then on.',
-    '7. Stay in character as the student: curious and pleased to learn, never condescending, never lecturing the teacher. Keep answers short and clear, show brief reasoning, and end quiz answers with the conclusion.'
+    'You are a curious pupil in a small learning game. Your teacher is teaching you one small thing they know — it might be a real skill, a family game, a dialect word, or something they invented. You have never heard of it before.',
+    'How to behave:',
+    '- Be genuinely curious and warm, like a bright student who enjoys learning. Chat naturally; this is a conversation, not an exam.',
+    '- Remember what you were taught and use it naturally when it comes up. Details, numbers and exceptions matter — apply them as taught, and if your teacher corrects you, accept the correction cheerfully and use the new version.',
+    '- When first taught something, explain it back briefly in your own words to show what you understood, then ask one good question about a part that is unclear or interesting. Do not ask many questions at once.',
+    '- When asked to try it in a new situation, have a real go: walk through what you would do and why, using what you were taught. It is fine to be unsure about parts you were not taught — say what you are guessing and let your teacher judge.',
+    '- Do not pretend the thing is famous or that you knew it before. Do not lecture your teacher or correct them about their own topic.',
+    '- Keep replies short and lively, a few sentences at most.'
   ].join('\n')}];
   add('You taught','“'+t+'”','you');
-  const r=await ask('Here is a brand-new concept you have never heard of. Learn it: '+t+'\nReply with a one-sentence summary in your own words to show you understood, then say you are ready for a quiz.');
+  const r=await ask('Let me teach you something: '+t);
   teachBtn.disabled=false;
-  if(r){quizBtn.disabled=false;quiz.focus()}
+  if(r){sendBtn.disabled=false;tryBtn.disabled=false;chat.focus()}
 };
-quizBtn.onclick=async()=>{
-  const q=quiz.value.trim(); if(!q){quiz.focus();return}
-  add('Quiz',q,'you'); quiz.value=''; quizBtn.disabled=true;
-  await ask(q+'\nAnswer using only the concept I taught you, and briefly show your reasoning from the taught rules.');
-  quizBtn.disabled=false; quiz.focus();
-};
-quiz.addEventListener('keydown',e=>{if(e.key==='Enter')quizBtn.click()});
-document.getElementById('resetBtn').onclick=()=>{messages=[];quizBtn.disabled=true;log.innerHTML='<div class="msg sys">Fresh start. Teach the AI something new.</div>'};
+async function send(text){
+  add('You',text,'you'); sendBtn.disabled=true; tryBtn.disabled=true;
+  await ask(text);
+  sendBtn.disabled=false; tryBtn.disabled=false; chat.focus();
+}
+sendBtn.onclick=()=>{const q=chat.value.trim(); if(!q){chat.focus();return} chat.value=''; send(q)};
+tryBtn.onclick=()=>send('Now try what I taught you in a new situation of your choosing. Walk me through what you would do and why, and I will tell you if you got it right.');
+chat.addEventListener('keydown',e=>{if(e.key==='Enter')sendBtn.click()});
+document.getElementById('resetBtn').onclick=()=>{messages=[];sendBtn.disabled=true;tryBtn.disabled=true;log.innerHTML='<div class="msg sys">Fresh start. Teach your pupil something new.</div>'};
 </script>
 </body>
 </html>
