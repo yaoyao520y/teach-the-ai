@@ -27,6 +27,7 @@
 <body>
 <main>
   <h1>🎓 Teach the AI</h1>
+  <div class="card" style="display:flex;gap:14px;align-items:center"><div id="face" style="font-size:52px">🦉</div><div><strong>Nini the night-owl pupil</strong><div class="hint" id="mood">Wide awake and curious. Teach her one small thing she has never heard of.</div></div></div>
   <p class="sub">Meet <strong>Nini</strong>, a curious pupil. Teach her <em>something you know</em> — a knot, a card game, a word from your dialect, a rule you invented. It will ask questions, explain it back in its own words, and try it in a new situation. You decide whether it got it, and correct it when it doesn't.</p>
 
   <div class="card">
@@ -43,7 +44,7 @@
       <button class="chip" data-example="In my dialect, the word 'snizzle' means pretending you understood something while secretly planning to look it up later. The past tense is 'snizzled'.">💬 A dialect word</button>
       <button class="chip" data-example="To tie a bowline knot: make a small loop in the rope, pass the end up through the loop, around the standing line, and back down through the loop, then pull tight.">🪢 A knot</button>
     </div>
-    <div class="row"><button id="teachBtn">Start teaching</button></div>
+    <div class="row"><button id="teachBtn">Start teaching</button><button id="demoBtn" class="secondary">▶ Watch a free demo first</button></div>
   </div>
 
   <div class="card">
@@ -54,7 +55,7 @@
       <button id="tryBtn" class="secondary" disabled>Nini, try it in a new situation</button>
       <button id="gotBtn" class="secondary" disabled>✓ She got it</button>
       <button id="notBtn" class="secondary" disabled>✗ Not quite</button>
-      <button id="resetBtn" class="secondary">Start over</button>
+      <button id="noteBtn" class="secondary" disabled>📓 Nini's notebook</button><button id="cardBtn" class="secondary" disabled>🏅 Lesson card</button><button id="resetBtn" class="secondary">Start over</button>
     </div>
   </div>
 
@@ -65,7 +66,7 @@
 const connect=document.querySelector('polli-connect');
 const log=document.getElementById('log'),lesson=document.getElementById('lesson'),chat=document.getElementById('chat');
 const teachBtn=document.getElementById('teachBtn'),sendBtn=document.getElementById('sendBtn'),tryBtn=document.getElementById('tryBtn'),gotBtn=document.getElementById('gotBtn'),notBtn=document.getElementById('notBtn');
-let stars=0;
+let stars=0; const face=document.getElementById('face'),mood=document.getElementById('mood'); function setMood(f,m){face.textContent=f;mood.textContent=m}
 let messages=[];
 function add(who,text,cls){const d=document.createElement('div');d.className='msg '+cls;d.innerHTML='<div class="who">'+who+'</div>';d.appendChild(document.createTextNode(text));log.appendChild(d);d.scrollIntoView({behavior:'smooth',block:'end'});return d}
 document.querySelectorAll('[data-example]').forEach(b=>b.onclick=()=>lesson.value=b.dataset.example);
@@ -101,7 +102,7 @@ teachBtn.onclick=async()=>{
   add('You taught','“'+t+'”','you');
   const r=await ask('Let me teach you something: '+t);
   teachBtn.disabled=false;
-  if(r){sendBtn.disabled=false;tryBtn.disabled=false;gotBtn.disabled=false;notBtn.disabled=false;chat.focus()}
+  if(r){setMood('🤔','Thinking about your lesson…');sendBtn.disabled=false;tryBtn.disabled=false;gotBtn.disabled=false;notBtn.disabled=false;document.getElementById('noteBtn').disabled=false;document.getElementById('cardBtn').disabled=false;chat.focus()}
 };
 async function send(text){
   add('You',text,'you'); sendBtn.disabled=true; tryBtn.disabled=true;
@@ -111,8 +112,11 @@ async function send(text){
 sendBtn.onclick=()=>{const q=chat.value.trim(); if(!q){chat.focus();return} chat.value=''; send(q)};
 tryBtn.onclick=()=>send('Now try what I taught you in a new situation of your choosing. Walk me through what you would do and why, and I will tell you if you got it right.');
 chat.addEventListener('keydown',e=>{if(e.key==='Enter')sendBtn.click()});
-gotBtn.onclick=()=>{stars++;document.getElementById('stars').textContent=stars;send('You got it! ⭐ Well done.')};
-notBtn.onclick=()=>send('Not quite — let me correct you: '+(chat.value.trim()||'think about what I taught you and try again.'));chat.value='';
+gotBtn.onclick=()=>{setMood('🥳','She got a star!');stars++;document.getElementById('stars').textContent=stars;send('You got it! ⭐ Well done.')};
+notBtn.onclick=()=>{setMood('😅','Corrected — she will try again.');send('Not quite — let me correct you: '+(chat.value.trim()||'think about what I taught you and try again.'));chat.value=''};
+document.getElementById('demoBtn').onclick=()=>{add('Demo','“In my family we play Flipstone. Red stones score 2, blue stones score 5, but three blue stones loses all your points.”','you');add('Nini','Oh, got it — reds are 2, blues are 5, but three blues wipes your score. What happens if I already hold two blue stones? (Demo — connect above to teach her for real.)','ai');setMood('👀','That was the demo. Your turn to teach.')};
+document.getElementById('noteBtn').onclick=()=>send('Write your notebook page: list what I taught you as short bullet notes, and one thing you are still unsure about.');
+document.getElementById('cardBtn').onclick=()=>send('Make my lesson card: title what I taught you, give yourself a grade out of 5 stars based on how well you did, and write one sentence to your teacher.');
 document.getElementById('resetBtn').onclick=()=>{messages=[];sendBtn.disabled=true;tryBtn.disabled=true;log.innerHTML='<div class="msg sys">Fresh start. Teach your pupil something new.</div>'};
 </script>
 </body>
